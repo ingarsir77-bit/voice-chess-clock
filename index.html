@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -67,8 +68,8 @@
 
     .primary-voice-btn {
       width: 100%;
-      padding: 18px;
-      font-size: 1.2rem;
+      padding: 20px;
+      font-size: 1.25rem;
       font-weight: 700;
       border: none;
       border-radius: 12px;
@@ -154,7 +155,6 @@
 
     button.control-btn:focus,
     .primary-voice-btn:focus,
-    select:focus,
     input:focus {
       outline: 3px solid var(--accent);
       outline-offset: 2px;
@@ -317,28 +317,23 @@
 
   <script>
     (function () {
-      // State
       let baseMinutes = 10;
       let incrementSeconds = 0;
       let whiteMs = baseMinutes * 60 * 1000;
       let blackMs = baseMinutes * 60 * 1000;
-      let activeTurn = null; // 'white' | 'black' | null
+      let activeTurn = null;
       let isRunning = false;
       let gameOver = false;
       let lastTickTime = null;
       let timerInterval = null;
 
-      // Voice Recognition State
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       let recognition = null;
-      let isListening = false;
+      let shouldListen = false;
       let wakeLock = null;
       let lastCommandTimestamp = 0;
-
-      // Audio Context for crisp tactile tones
       let audioCtx = null;
 
-      // Elements
       const voiceToggleBtn = document.getElementById("voiceToggleBtn");
       const statusBanner = document.getElementById("statusBanner");
       const urgentAnnouncer = document.getElementById("urgentAnnouncer");
@@ -373,27 +368,27 @@
           const gain = audioCtx.createGain();
           osc.type = type;
           osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationMs / 1000);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
           osc.start();
           osc.stop(audioCtx.currentTime + durationMs / 1000);
-        } catch (e) {
-          // Ignore audio errors on restricted devices
-        }
+        } catch (e) {}
       }
 
       function speakEnglish(text, interrupt = true) {
         if (!("speechSynthesis" in window)) return;
-        if (interrupt) {
-          window.speechSynthesis.cancel();
-        }
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = "en-US";
-        utterance.rate = 1.1;
-        utterance.pitch = 1.0;
-        window.speechSynthesis.speak(utterance);
+        try {
+          if (interrupt) {
+            window.speechSynthesis.cancel();
+          }
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = "en-US";
+          utterance.rate = 1.1;
+          utterance.pitch = 1.0;
+          window.speechSynthesis.speak(utterance);
+        } catch (e) {}
       }
 
       function announceUrgent(text) {
@@ -401,6 +396,25 @@
         setTimeout(() => {
           urgentAnnouncer.textContent = text;
         }, 30);
+      }
+
+      function setStatus(msg, mode = "normal") {
+        statusBanner.textContent = msg;
+        statusBanner.classList.remove("listening", "error");
+        if (mode === "listening") statusBanner.classList.add("listening");
+        if (mode === "error") statusBanner.classList.add("error");
+      }
+
+      function setMicButtonUI(active) {
+        if (active) {
+          voiceToggleBtn.textContent = "Stop Voice Control";
+          voiceToggleBtn.classList.add("active");
+          voiceToggleBtn.setAttribute("aria-pressed", "true");
+        } else {
+          voiceToggleBtn.textContent = "Start Voice Control";
+          voiceToggleBtn.classList.remove("active");
+          voiceToggleBtn.setAttribute("aria-pressed", "false");
+        }
       }
 
       function formatClockDisplay(ms) {
@@ -426,11 +440,8 @@
       }
 
       function updateDisplay() {
-        const wFormatted = formatClockDisplay(whiteMs);
-        const bFormatted = formatClockDisplay(blackMs);
-
-        whiteTimeDisplay.textContent = wFormatted;
-        blackTimeDisplay.textContent = bFormatted;
+        whiteTimeDisplay.textContent = formatClockDisplay(whiteMs);
+        blackTimeDisplay.textContent = formatClockDisplay(blackMs);
 
         whiteCard.classList.remove("active-white", "flagged");
         blackCard.classList.remove("active-black", "flagged");
@@ -508,14 +519,13 @@
         updateDisplay();
         playTone(220, 600, "sawtooth");
         const msg = `Time out. ${player} ran out of time.`;
-        statusBanner.textContent = msg;
+        setStatus(msg, "error");
         announceUrgent(msg);
         speakEnglish(msg, true);
       }
 
       function switchToBlack() {
         if (gameOver) return;
-        // White finished move -> add increment to White if game was already running on White's turn
         if (activeTurn === "white" && isRunning && incrementSeconds > 0) {
           whiteMs += incrementSeconds * 1000;
         }
@@ -524,13 +534,12 @@
         startTimerLoop();
         updateDisplay();
         playTone(660, 120);
-        statusBanner.textContent = "Black's clock running.";
+        setStatus("Black's clock running.", shouldListen ? "listening" : "normal");
         speakEnglish("Black", true);
       }
 
       function switchToWhite() {
         if (gameOver) return;
-        // Black finished move -> add increment to Black if game was already running on Black's turn
         if (activeTurn === "black" && isRunning && incrementSeconds > 0) {
           blackMs += incrementSeconds * 1000;
         }
@@ -539,7 +548,7 @@
         startTimerLoop();
         updateDisplay();
         playTone(880, 120);
-        statusBanner.textContent = "White's clock running.";
+        setStatus("White's clock running.", shouldListen ? "listening" : "normal");
         speakEnglish("White", true);
       }
 
@@ -553,14 +562,14 @@
           clearInterval(timerInterval);
           updateDisplay();
           playTone(440, 150);
-          statusBanner.textContent = "Clock paused.";
+          setStatus("Clock paused.", shouldListen ? "listening" : "normal");
           speakEnglish("Clock paused.", true);
         } else {
           isRunning = true;
           startTimerLoop();
           updateDisplay();
           playTone(550, 150);
-          statusBanner.textContent = `${activeTurn === "white" ? "White" : "Black"}'s clock resumed.`;
+          setStatus(`${activeTurn === "white" ? "White" : "Black"}'s clock resumed.`, shouldListen ? "listening" : "normal");
           speakEnglish(`Resumed ${activeTurn}.`, true);
         }
       }
@@ -589,7 +598,7 @@
         playTone(740, 140);
 
         const confirmation = `Clock set to ${minText} ${incText}.`;
-        statusBanner.textContent = confirmation;
+        setStatus(confirmation, shouldListen ? "listening" : "normal");
         if (shouldSpeak) {
           speakEnglish(confirmation, true);
         }
@@ -598,24 +607,12 @@
       function announceRemainingTime(target = "both") {
         if (target === "white") {
           const msg = `White has ${formatSpokenTime(whiteMs)}.`;
-          statusBanner.textContent = msg;
+          setStatus(msg, shouldListen ? "listening" : "normal");
           speakEnglish(msg, true);
         } else if (target === "black") {
           const msg = `Black has ${formatSpokenTime(blackMs)}.`;
-          statusBanner.textContent = msg;
+          setStatus(msg, shouldListen ? "listening" : "normal");
           speakEnglish(msg, true);
         } else {
           const msg = `White: ${formatSpokenTime(whiteMs)}. Black: ${formatSpokenTime(blackMs)}.`;
-          statusBanner.textContent = msg;
-          speakEnglish(msg, true);
-        }
-      }
-
-      function parseWordNumbers(text) {
-        const numberWords = {
-          zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5,
-          six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-          eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
-          twenty: 20, thirty: 30, forty: 40, fortyfive: 45, sixty: 60
-        };
-        return text.replace(/\b([a-z]+)\b
+          setStatus(msg, sh
