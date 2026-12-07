@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Chess Clock - TalkBack Accessible</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --active-white: #f8fafc;
+      --active-white-text: #0f172a;
+      --active-black: #0284c7;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 0;
+      text-align: center;
+      color: var(--accent);
+    }
+
+    .status-banner {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .status-banner.listening {
+      border-color: var(--success);
+    }
+
+    .status-banner.error {
+      border-color: var(--danger);
+    }
+
+    .primary-voice-btn {
+      width: 100%;
+      padding: 18px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      background-color: var(--success);
+      color: #052e16;
+      cursor: pointer;
+    }
+
+    .primary-voice-btn.active {
+      background-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .clocks-container {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .clock-card {
+      background: var(--card);
+      border: 3px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .clock-card.active-white {
+      background: var(--active-white);
+      color: var(--active-white-text);
+      border-color: var(--accent);
+    }
+
+    .clock-card.active-black {
+      background: var(--active-black);
+      color: #ffffff;
+      border-color: #bae6fd;
+    }
+
+    .clock-card.flagged {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: #fecaca;
+    }
+
+    .player-label {
+      font-size: 1.25rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .time-display {
+      font-size: 3.2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin: 8px 0;
+    }
+
+    .turn-badge {
+      font-size: 1rem;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    button.control-btn {
+      padding: 16px 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button.control-btn:focus,
+    .primary-voice-btn:focus,
+    select:focus,
+    input:focus {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .settings-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .settings-panel h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--accent);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    input[type="number"] {
+      padding: 12px;
+      font-size: 1.1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .commands-help {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 0.95rem;
+    }
+
+    .commands-help h2 {
+      margin: 0 0 8px 0;
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+
+    .commands-help ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .commands-help li {
+      margin-bottom: 6px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Voice Chess Clock</h1>
+
+    <button id="voiceToggleBtn" class="primary-voice-btn" type="button" aria-pressed="false">
+      Start Voice Control
+    </button>
+
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+      Voice control is off. Tap Start Voice Control to begin.
+    </div>
+
+    <div id="urgentAnnouncer" class="sr-only" aria-live="assertive"></div>
+
+    <section class="clocks-container" aria-label="Chess Clocks">
+      <div id="whiteCard" class="clock-card" role="button" tabindex="0" aria-label="White Clock, 10 minutes 0 seconds, Ready">
+        <div class="player-label">White (Player 1)</div>
+        <div id="whiteTimeDisplay" class="time-display" aria-hidden="true">10:00</div>
+        <div id="whiteStatusText" class="turn-badge">Say "One" after White moves</div>
+      </div>
+
+      <div id="blackCard" class="clock-card" role="button" tabindex="0" aria-label="Black Clock, 10 minutes 0 seconds, Ready">
+        <div class="player-label">Black (Player 2)</div>
+        <div id="blackTimeDisplay" class="time-display" aria-hidden="true">10:00</div>
+        <div id="blackStatusText" class="turn-badge">Say "Two" after Black moves</div>
+      </div>
+    </section>
+
+    <section class="controls-grid" aria-label="Clock Controls">
+      <button id="whiteDoneBtn" class="control-btn" type="button">
+        One (White Done)
+      </button>
+      <button id="blackDoneBtn" class="control-btn" type="button">
+        Two (Black Done)
+      </button>
+      <button id="checkTimeBtn" class="control-btn" type="button">
+        Check Time
+      </button>
+      <button id="pauseResetBtn" class="control-btn" type="button">
+        Pause Clock
+      </button>
+    </section>
+
+    <section class="settings-panel" aria-label="Time Control Settings">
+      <h2 id="currentControlLabel">Current Setting: 10 Minutes, No Increment</h2>
+      <div class="form-row">
+        <label for="minutesInput">
+          Minutes per player
+          <input id="minutesInput" type="number" min="1" max="180" value="10" />
+        </label>
+        <label for="incrementInput">
+          Increment (seconds)
+          <input id="incrementInput" type="number" min="0" max="120" value="0" />
+        </label>
+      </div>
+      <div class="controls-grid">
+        <button id="applySettingsBtn" class="control-btn" type="button">
+          Apply Time
+        </button>
+        <button id="resetClockBtn" class="control-btn" type="button">
+          Reset Clock
+        </button>
+      </div>
+    </section>
+
+    <section class="commands-help" aria-label="Voice Commands Guide">
+      <h2>Supported English Voice Commands</h2>
+      <ul>
+        <li><strong>"One"</strong> — Stops White's clock, adds increment, and starts Black's clock.</li>
+        <li><strong>"Two"</strong> — Stops Black's clock, adds increment, and starts White's clock.</li>
+        <li><strong>"Time"</strong> — Announces remaining minutes and seconds for both players.</li>
+        <li><strong>"White time" / "Black time"</strong> — Announces remaining time for that player.</li>
+        <li><strong>"Set 10 minutes without increment"</strong> — Sets clock with 0 second increment.</li>
+        <li><strong>"Set 5 minutes with 3 seconds increment"</strong> — Sets clock with increment for both players.</li>
+        <li><strong>"Pause" / "Stop"</strong> — Pauses the running clock.</li>
+        <li><strong>"Reset"</strong> — Resets both clocks to the configured time.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      // State
+      let baseMinutes = 10;
+      let incrementSeconds = 0;
+      let whiteMs = baseMinutes * 60 * 1000;
+      let blackMs = baseMinutes * 60 * 1000;
+      let activeTurn = null; // 'white' | 'black' | null
+      let isRunning = false;
+      let gameOver = false;
+      let lastTickTime = null;
+      let timerInterval = null;
+
+      // Voice Recognition State
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let isListening = false;
+      let wakeLock = null;
+      let lastCommandTimestamp = 0;
+
+      // Audio Context for crisp tactile tones
+      let audioCtx = null;
+
+      // Elements
+      const voiceToggleBtn = document.getElementById("voiceToggleBtn");
+      const statusBanner = document.getElementById("statusBanner");
+      const urgentAnnouncer = document.getElementById("urgentAnnouncer");
+
+      const whiteCard = document.getElementById("whiteCard");
+      const blackCard = document.getElementById("blackCard");
+      const whiteTimeDisplay = document.getElementById("whiteTimeDisplay");
+      const blackTimeDisplay = document.getElementById("blackTimeDisplay");
+      const whiteStatusText = document.getElementById("whiteStatusText");
+      const blackStatusText = document.getElementById("blackStatusText");
+
+      const whiteDoneBtn = document.getElementById("whiteDoneBtn");
+      const blackDoneBtn = document.getElementById("blackDoneBtn");
+      const checkTimeBtn = document.getElementById("checkTimeBtn");
+      const pauseResetBtn = document.getElementById("pauseResetBtn");
+
+      const currentControlLabel = document.getElementById("currentControlLabel");
+      const minutesInput = document.getElementById("minutesInput");
+      const incrementInput = document.getElementById("incrementInput");
+      const applySettingsBtn = document.getElementById("applySettingsBtn");
+      const resetClockBtn = document.getElementById("resetClockBtn");
+
+      function playTone(freq, durationMs, type = "sine") {
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationMs / 1000);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + durationMs / 1000);
+        } catch (e) {
+          // Ignore audio errors on restricted devices
+        }
+      }
+
+      function speakEnglish(text, interrupt = true) {
+        if (!("speechSynthesis" in window)) return;
+        if (interrupt) {
+          window.speechSynthesis.cancel();
+        }
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "en-US";
+        utterance.rate = 1.1;
+        utterance.pitch = 1.0;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      function announceUrgent(text) {
+        urgentAnnouncer.textContent = "";
+        setTimeout(() => {
+          urgentAnnouncer.textContent = text;
+        }, 30);
+      }
+
+      function formatClockDisplay(ms) {
+        const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        if (hours > 0) {
+          return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+        }
+        return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+      }
+
+      function formatSpokenTime(ms) {
+        const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        const minPart = minutes === 1 ? "1 minute" : `${minutes} minutes`;
+        const secPart = seconds === 1 ? "1 second" : `${seconds} seconds`;
+        if (minutes > 0 && seconds > 0) return `${minPart} and ${secPart}`;
+        if (minutes > 0) return minPart;
+        return secPart;
+      }
+
+      function updateDisplay() {
+        const wFormatted = formatClockDisplay(whiteMs);
+        const bFormatted = formatClockDisplay(blackMs);
+
+        whiteTimeDisplay.textContent = wFormatted;
+        blackTimeDisplay.textContent = bFormatted;
+
+        whiteCard.classList.remove("active-white", "flagged");
+        blackCard.classList.remove("active-black", "flagged");
+
+        let wState = "Waiting";
+        let bState = "Waiting";
+
+        if (gameOver && whiteMs <= 0) {
+          whiteCard.classList.add("flagged");
+          wState = "Flagged - Time Out";
+          whiteStatusText.textContent = "Time Expired - Black Wins";
+          blackStatusText.textContent = "Winner";
+        } else if (gameOver && blackMs <= 0) {
+          blackCard.classList.add("flagged");
+          bState = "Flagged - Time Out";
+          blackStatusText.textContent = "Time Expired - White Wins";
+          whiteStatusText.textContent = "Winner";
+        } else if (isRunning && activeTurn === "white") {
+          whiteCard.classList.add("active-white");
+          wState = "Running";
+          whiteStatusText.textContent = "RUNNING — Say \"One\" when done";
+          blackStatusText.textContent = "Waiting";
+        } else if (isRunning && activeTurn === "black") {
+          blackCard.classList.add("active-black");
+          bState = "Running";
+          blackStatusText.textContent = "RUNNING — Say \"Two\" when done";
+          whiteStatusText.textContent = "Waiting";
+        } else if (!isRunning && activeTurn !== null) {
+          whiteStatusText.textContent = "Paused";
+          blackStatusText.textContent = "Paused";
+          wState = "Paused";
+          bState = "Paused";
+        } else {
+          whiteStatusText.textContent = "Ready — Say \"One\" after White's first move";
+          blackStatusText.textContent = "Ready";
+          wState = "Ready";
+          bState = "Ready";
+        }
+
+        whiteCard.setAttribute("aria-label", `White Clock, ${formatSpokenTime(whiteMs)}, ${wState}`);
+        blackCard.setAttribute("aria-label", `Black Clock, ${formatSpokenTime(blackMs)}, ${bState}`);
+        pauseResetBtn.textContent = isRunning ? "Pause Clock" : "Resume Clock";
+      }
+
+      function startTimerLoop() {
+        if (timerInterval) clearInterval(timerInterval);
+        lastTickTime = performance.now();
+        timerInterval = setInterval(() => {
+          if (!isRunning || gameOver || !activeTurn) return;
+          const now = performance.now();
+          const delta = now - lastTickTime;
+          lastTickTime = now;
+
+          if (activeTurn === "white") {
+            whiteMs -= delta;
+            if (whiteMs <= 0) {
+              whiteMs = 0;
+              handleFlag("White");
+            }
+          } else if (activeTurn === "black") {
+            blackMs -= delta;
+            if (blackMs <= 0) {
+              blackMs = 0;
+              handleFlag("Black");
+            }
+          }
+          updateDisplay();
+        }, 100);
+      }
+
+      function handleFlag(player) {
+        isRunning = false;
+        gameOver = true;
+        clearInterval(timerInterval);
+        updateDisplay();
+        playTone(220, 600, "sawtooth");
+        const msg = `Time out. ${player} ran out of time.`;
+        statusBanner.textContent = msg;
+        announceUrgent(msg);
+        speakEnglish(msg, true);
+      }
+
+      function switchToBlack() {
+        if (gameOver) return;
+        // White finished move -> add increment to White if game was already running on White's turn
+        if (activeTurn === "white" && isRunning && incrementSeconds > 0) {
+          whiteMs += incrementSeconds * 1000;
+        }
+        activeTurn = "black";
+        isRunning = true;
+        startTimerLoop();
+        updateDisplay();
+        playTone(660, 120);
+        statusBanner.textContent = "Black's clock running.";
+        speakEnglish("Black", true);
+      }
+
+      function switchToWhite() {
+        if (gameOver) return;
+        // Black finished move -> add increment to Black if game was already running on Black's turn
+        if (activeTurn === "black" && isRunning && incrementSeconds > 0) {
+          blackMs += incrementSeconds * 1000;
+        }
+        activeTurn = "white";
+        isRunning = true;
+        startTimerLoop();
+        updateDisplay();
+        playTone(880, 120);
+        statusBanner.textContent = "White's clock running.";
+        speakEnglish("White", true);
+      }
+
+      function togglePause() {
+        if (gameOver || activeTurn === null) {
+          speakEnglish("Clock has not started yet.", true);
+          return;
+        }
+        if (isRunning) {
+          isRunning = false;
+          clearInterval(timerInterval);
+          updateDisplay();
+          playTone(440, 150);
+          statusBanner.textContent = "Clock paused.";
+          speakEnglish("Clock paused.", true);
+        } else {
+          isRunning = true;
+          startTimerLoop();
+          updateDisplay();
+          playTone(550, 150);
+          statusBanner.textContent = `${activeTurn === "white" ? "White" : "Black"}'s clock resumed.`;
+          speakEnglish(`Resumed ${activeTurn}.`, true);
+        }
+      }
+
+      function applyTimeControl(mins, inc, shouldSpeak = true) {
+        baseMinutes = Math.max(1, Math.min(180, mins));
+        incrementSeconds = Math.max(0, Math.min(120, inc));
+        minutesInput.value = baseMinutes;
+        incrementInput.value = incrementSeconds;
+
+        isRunning = false;
+        gameOver = false;
+        activeTurn = null;
+        clearInterval(timerInterval);
+
+        whiteMs = baseMinutes * 60 * 1000;
+        blackMs = baseMinutes * 60 * 1000;
+
+        const incText = incrementSeconds > 0
+          ? `with ${incrementSeconds} second${incrementSeconds === 1 ? "" : "s"} increment`
+          : "without increment";
+        const minText = `${baseMinutes} minute${baseMinutes === 1 ? "" : "s"}`;
+
+        currentControlLabel.textContent = `Current Setting: ${minText}, ${incText}`;
+        updateDisplay();
+        playTone(740, 140);
+
+        const confirmation = `Clock set to ${minText} ${incText}.`;
+        statusBanner.textContent = confirmation;
+        if (shouldSpeak) {
+          speakEnglish(confirmation, true);
+        }
+      }
+
+      function announceRemainingTime(target = "both") {
+        if (target === "white") {
+          const msg = `White has ${formatSpokenTime(whiteMs)}.`;
+          statusBanner.textContent = msg;
+          speakEnglish(msg, true);
+        } else if (target === "black") {
+          const msg = `Black has ${formatSpokenTime(blackMs)}.`;
+          statusBanner.textContent = msg;
+          speakEnglish(msg, true);
+        } else {
+          const msg = `White: ${formatSpokenTime(whiteMs)}. Black: ${formatSpokenTime(blackMs)}.`;
+          statusBanner.textContent = msg;
+          speakEnglish(msg, true);
+        }
+      }
+
+      function parseWordNumbers(text) {
+        const numberWords = {
+          zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5,
+          six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+          eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+          twenty: 20, thirty: 30, forty: 40, fortyfive: 45, sixty: 60
+        };
+        return text.replace(/\b([a-z]+)\b
