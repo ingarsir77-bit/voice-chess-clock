@@ -3,601 +3,228 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Voice Chess Clock v4</title>
+  <title>Voice Chess Clock v5</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --accent: #38bdf8;
-      --active-white: #f8fafc;
-      --active-white-text: #0f172a;
-      --active-black: #0284c7;
-      --danger: #ef4444;
-      --success: #22c55e;
-      --warning: #f59e0b;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 16px;
-      font-family: system-ui, -apple-system, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    main {
-      max-width: 640px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    h1 {
-      font-size: 1.4rem;
-      margin: 0;
-      text-align: center;
-      color: var(--accent);
-    }
-    .primary-voice-btn {
-      width: 100%;
-      padding: 20px;
-      font-size: 1.2rem;
-      font-weight: 800;
-      border: none;
-      border-radius: 12px;
-      background-color: var(--success);
-      color: #052e16;
-      cursor: pointer;
-    }
-    .primary-voice-btn.active {
-      background-color: var(--danger);
-      color: #ffffff;
-    }
-    .status-banner {
-      background: var(--card);
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      text-align: center;
-    }
-    .status-banner.listening { border-color: var(--success); }
-    .status-banner.paused { border-color: var(--warning); color: #fde68a; }
-    .status-banner.error { border-color: var(--danger); }
-
-    .arbiter-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .arbiter-btn {
-      padding: 18px 12px;
-      font-size: 1.15rem;
-      font-weight: 800;
-      border-radius: 12px;
-      border: 2px solid var(--border);
-      cursor: pointer;
-    }
-    .stop-btn {
-      background-color: #7f1d1d;
-      color: #ffffff;
-      border-color: var(--danger);
-    }
-    .play-btn {
-      background-color: #14532d;
-      color: #ffffff;
-      border-color: var(--success);
-    }
-
-    .clock-card {
-      background: var(--card);
-      border: 3px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      text-align: center;
-      cursor: pointer;
-    }
-    .clock-card.active-white {
-      background: var(--active-white);
-      color: var(--active-white-text);
-      border-color: var(--accent);
-    }
-    .clock-card.active-black {
-      background: var(--active-black);
-      color: #ffffff;
-      border-color: #bae6fd;
-    }
-    .clock-card.flagged {
-      background: var(--danger);
-      color: #ffffff;
-    }
-    .player-label {
-      font-size: 1.2rem;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-    .time-display {
-      font-size: 3.2rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      margin: 6px 0;
-    }
-    .turn-badge {
-      font-size: 1rem;
-      font-weight: 600;
-    }
-    .controls-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    button.control-btn {
-      padding: 16px 10px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      border-radius: 10px;
-      border: 2px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      cursor: pointer;
-    }
-    .settings-panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.95rem;
-      font-weight: 600;
-    }
-    input[type="number"] {
-      padding: 12px;
-      font-size: 1.1rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-    }
+    body { margin: 0; padding: 14px; font-family: sans-serif; background: #0f172a; color: #f8fafc; }
+    main { max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    h1 { text-align: center; color: #38bdf8; font-size: 1.4rem; margin: 4px 0; }
+    button { font-weight: 800; border-radius: 12px; border: 2px solid #334155; cursor: pointer; }
+    .voice-btn { padding: 20px; font-size: 1.2rem; background: #22c55e; color: #052e16; border: none; }
+    .voice-btn.on { background: #ef4444; color: #fff; }
+    .status { background: #1e293b; border: 2px solid #38bdf8; border-radius: 10px; padding: 14px; text-align: center; font-size: 1.05rem; font-weight: 700; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stop-btn { padding: 18px; font-size: 1.1rem; background: #991b1b; color: #fff; border-color: #ef4444; }
+    .play-btn { padding: 18px; font-size: 1.1rem; background: #166534; color: #fff; border-color: #22c55e; }
+    .card { background: #1e293b; border: 3px solid #475569; border-radius: 14px; padding: 18px; text-align: center; color: #f8fafc; width: 100%; }
+    .card.white-run { background: #f8fafc; color: #0f172a; border-color: #38bdf8; }
+    .card.black-run { background: #0284c7; color: #fff; border-color: #bae6fd; }
+    .time { font-size: 3rem; font-weight: 800; margin: 6px 0; }
+    .ctrl-btn { padding: 16px 10px; font-size: 1rem; background: #1e293b; color: #f8fafc; }
+    .box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    input { width: 100%; padding: 10px; font-size: 1.1rem; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; box-sizing: border-box; }
   </style>
-</head>
-<body>
-  <main>
-    <h1>Voice Chess Clock v4</h1>
+  <script>
+    var baseMin = 10, incSec = 0, wMs = 600000, bMs = 600000;
+    var turn = null, running = false, stoppedLock = false, over = false;
+    var lastTick = 0, loopId = null, recog = null, listening = false, lastCmd = 0;
 
-    <button id="voiceToggleBtn" class="primary-voice-btn" type="button">
-      Start Voice Control
+    function say(t) {
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(t);
+          u.lang = "en-US";
+          window.speechSynthesis.speak(u);
+        }
+      } catch (e) {}
+    }
+
+    function setMsg(t) {
+      var el = document.getElementById("statusBox");
+      if (el) el.textContent = t;
+    }
+
+    function fmt(ms) {
+      var s = Math.max(0, Math.ceil(ms / 1000));
+      var m = Math.floor(s / 60), r = s % 60;
+      return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+    }
+
+    function spoken(ms) {
+      var s = Math.max(0, Math.ceil(ms / 1000));
+      return Math.floor(s / 60) + " minutes " + (s % 60) + " seconds";
+    }
+
+    function draw() {
+      var wDisp = document.getElementById("wDisp");
+      var bDisp = document.getElementById("bDisp");
+      var wBtn = document.getElementById("wCard");
+      var bBtn = document.getElementById("bCard");
+      if (!wDisp) return;
+      wDisp.textContent = fmt(wMs);
+      bDisp.textContent = fmt(bMs);
+      wBtn.className = "card" + (running && turn === "w" ? " white-run" : "");
+      bBtn.className = "card" + (running && turn === "b" ? " black-run" : "");
+      wBtn.setAttribute("aria-label", "White Clock " + spoken(wMs) + (running && turn === "w" ? " Running" : ""));
+      bBtn.setAttribute("aria-label", "Black Clock " + spoken(bMs) + (running && turn === "b" ? " Running" : ""));
+    }
+
+    function runLoop() {
+      if (loopId) clearInterval(loopId);
+      lastTick = Date.now();
+      loopId = setInterval(function () {
+        if (!running || stoppedLock || over || !turn) return;
+        var now = Date.now(), d = now - lastTick;
+        lastTick = now;
+        if (turn === "w") {
+          wMs -= d;
+          if (wMs <= 0) { wMs = 0; running = false; over = true; setMsg("Time out! Black wins."); say("Time out. Black wins."); }
+        } else {
+          bMs -= d;
+          if (bMs <= 0) { bMs = 0; running = false; over = true; setMsg("Time out! White wins."); say("Time out. White wins."); }
+        }
+        draw();
+      }, 200);
+    }
+
+    function cmdOne() {
+      if (over) return;
+      if (stoppedLock) { setMsg("Stopped! Press or say Play first."); say("Stopped. Say Play first."); return; }
+      if (turn === "w" && running) return;
+      if (turn === "b" && running && incSec > 0) bMs += incSec * 1000;
+      turn = "w"; running = true; lastCmd = Date.now();
+      runLoop(); draw(); setMsg("White clock running."); say("White");
+    }
+
+    function cmdTwo() {
+      if (over) return;
+      if (stoppedLock) { setMsg("Stopped! Press or say Play first."); say("Stopped. Say Play first."); return; }
+      if (turn === "b" && running) return;
+      if (turn === "w" && running && incSec > 0) wMs += incSec * 1000;
+      turn = "b"; running = true; lastCmd = Date.now();
+      runLoop(); draw(); setMsg("Black clock running."); say("Black");
+    }
+
+    function cmdStop() {
+      if (over) return;
+      running = false; stoppedLock = true; lastCmd = Date.now();
+      draw(); setMsg("STOPPED. Both clocks paused. Say Play to resume."); say("Stopped");
+    }
+
+    function cmdPlay() {
+      if (over) return;
+      stoppedLock = false; lastCmd = Date.now();
+      if (turn === "w" || turn === "b") {
+        running = true; runLoop(); draw();
+        setMsg("Play. " + (turn === "w" ? "White" : "Black") + " resumed.");
+        say("Play. " + (turn === "w" ? "White" : "Black") + " running.");
+      } else {
+        draw(); setMsg("Play active. Say One for White or Two for Black."); say("Play");
+      }
+    }
+
+    function cmdTime() {
+      lastCmd = Date.now();
+      var m = "White " + spoken(wMs) + ". Black " + spoken(bMs) + ".";
+      setMsg(m); say(m);
+    }
+
+    function cmdApply(m, s) {
+      baseMin = Math.max(1, m || 10);
+      incSec = Math.max(0, s || 0);
+      document.getElementById("minIn").value = baseMin;
+      document.getElementById("incIn").value = incSec;
+      running = false; stoppedLock = false; over = false; turn = null;
+      wMs = baseMin * 60000; bMs = baseMin * 60000;
+      draw();
+      var msg = "Set to " + baseMin + " minutes, " + incSec + " seconds increment.";
+      setMsg(msg); say(msg);
+    }
+
+    function applyFromInputs() {
+      var m = parseInt(document.getElementById("minIn").value, 10) || 10;
+      var s = parseInt(document.getElementById("incIn").value, 10) || 0;
+      cmdApply(m, s);
+    }
+
+    function toggleVoice() {
+      var btn = document.getElementById("vBtn");
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { setMsg("Voice not supported here. Use buttons below."); say("Voice not supported."); return; }
+      if (listening) {
+        listening = false;
+        try { recog.stop(); } catch (e) {}
+        btn.textContent = "Start Voice Control"; btn.className = "voice-btn";
+        setMsg("Voice off."); say("Voice off."); return;
+      }
+      listening = true;
+      btn.textContent = "Stop Voice Control"; btn.className = "voice-btn on";
+      setMsg("Starting mic...");
+      recog = new SR();
+      recog.lang = "en-US";
+      recog.continuous = true;
+      recog.interimResults = true;
+      recog.onstart = function () { setMsg("Listening: One, Two, Stop, Play, Set 10 minutes"); say("Listening"); };
+      recog.onresult = function (ev) {
+        var t = ev.results[ev.results.length - 1][0].transcript.toLowerCase().trim();
+        if (Date.now() - lastCmd < 600) return;
+        if (t.indexOf("set") !== -1 && t.indexOf("minute") !== -1) {
+          var mm = t.match(/(\d+)\s*minute/), ss = t.match(/(\d+)\s*second/);
+          if (mm) { lastCmd = Date.now(); cmdApply(parseInt(mm[1], 10), ss ? parseInt(ss[1], 10) : 0); return; }
+        }
+        if (/\b(stop|pause)\b/.test(t)) { cmdStop(); return; }
+        if (/\b(play|resume)\b/.test(t)) { cmdPlay(); return; }
+        if (/\b(time)\b/.test(t)) { cmdTime(); return; }
+        if (/\b(one|1|won)\b/.test(t)) { cmdOne(); return; }
+        if (/\b(two|2|to|too)\b/.test(t)) { cmdTwo(); return; }
+      };
+      recog.onerror = function (ev) { setMsg("Mic error: " + ev.error); };
+      recog.onend = function () { if (listening) setTimeout(function () { try { recog.start(); } catch (e) {} }, 250); };
+      try { recog.start(); } catch (e) { setMsg("Error: " + e.message); }
+    }
+  </script>
+</head>
+<body onload="draw()">
+  <main>
+    <h1>Voice Chess Clock v5</h1>
+
+    <button id="vBtn" class="voice-btn" type="button" onclick="toggleVoice()">Start Voice Control</button>
+
+    <div id="statusBox" class="status" role="status" aria-live="polite">
+      v5 Ready. Tap any button or Start Voice Control.
+    </div>
+
+    <div class="row">
+      <button class="stop-btn" type="button" onclick="cmdStop()">Stop (Pause Both)</button>
+      <button class="play-btn" type="button" onclick="cmdPlay()">Play (Resume)</button>
+    </div>
+
+    <button id="wCard" class="card" type="button" onclick="cmdOne()">
+      <div>WHITE (PLAYER 1)</div>
+      <div id="wDisp" class="time">10:00</div>
+      <div>Tap or say "One" to start White</div>
     </button>
 
-    <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
-      Ready. Say "One" to start White, "Two" to start Black, "Stop" to pause, "Play" to resume.
+    <button id="bCard" class="card" type="button" onclick="cmdTwo()">
+      <div>BLACK (PLAYER 2)</div>
+      <div id="bDisp" class="time">10:00</div>
+      <div>Tap or say "Two" to start Black</div>
+    </button>
+
+    <div class="row">
+      <button class="ctrl-btn" type="button" onclick="cmdOne()">One (Start White)</button>
+      <button class="ctrl-btn" type="button" onclick="cmdTwo()">Two (Start Black)</button>
+      <button class="ctrl-btn" type="button" onclick="cmdTime()">Check Time</button>
+      <button class="ctrl-btn" type="button" onclick="cmdApply(baseMin, incSec)">Reset Clock</button>
     </div>
 
-    <div class="arbiter-bar">
-      <button id="stopClockBtn" class="arbiter-btn stop-btn" type="button">
-        Stop (Pause Both)
-      </button>
-      <button id="playClockBtn" class="arbiter-btn play-btn" type="button">
-        Play (Resume)
-      </button>
-    </div>
-
-    <div id="whiteCard" class="clock-card" role="button" tabindex="0">
-      <div class="player-label">White (Player 1)</div>
-      <div id="whiteTimeDisplay" class="time-display" aria-hidden="true">10:00</div>
-      <div id="whiteStatusText" class="turn-badge">Say "One" to start White</div>
-    </div>
-
-    <div id="blackCard" class="clock-card" role="button" tabindex="0">
-      <div class="player-label">Black (Player 2)</div>
-      <div id="blackTimeDisplay" class="time-display" aria-hidden="true">10:00</div>
-      <div id="blackStatusText" class="turn-badge">Say "Two" to start Black</div>
-    </div>
-
-    <div class="controls-grid">
-      <button id="oneBtn" class="control-btn" type="button">One (Start White)</button>
-      <button id="twoBtn" class="control-btn" type="button">Two (Start Black)</button>
-      <button id="checkTimeBtn" class="control-btn" type="button">Check Time</button>
-      <button id="resetClockBtn" class="control-btn" type="button">Reset Clock</button>
-    </div>
-
-    <section class="settings-panel">
-      <h2 id="currentControlLabel" style="margin:0;font-size:1.1rem;color:var(--accent);">
-        Time Control: 10 Minutes, 0 Seconds Increment
-      </h2>
-      <div class="form-row">
-        <label for="minutesInput">Minutes
-          <input id="minutesInput" type="number" min="1" max="180" value="10" />
-        </label>
-        <label for="incrementInput">Increment (sec)
-          <input id="incrementInput" type="number" min="0" max="120" value="0" />
-        </label>
+    <div class="box">
+      <div class="row">
+        <label>Minutes <input id="minIn" type="number" value="10" min="1" max="180" /></label>
+        <label>Increment (sec) <input id="incIn" type="number" value="0" min="0" max="120" /></label>
       </div>
-      <button id="applySettingsBtn" class="control-btn" type="button">Apply Time Settings</button>
-    </section>
+      <button class="ctrl-btn" type="button" onclick="applyFromInputs()">Apply Time Settings</button>
+    </div>
   </main>
-
-  <script>
-    (function () {
-      let baseMinutes = 10;
-      let incrementSeconds = 0;
-      let whiteMs = 600000;
-      let blackMs = 600000;
-
-      let activeTurn = null;     // "white" | "black" | null
-      let isRunning = false;     // true when clock is actively counting down
-      let isStoppedLock = false; // true when "Stop" (arbiter pause) was triggered
-      let gameOver = false;
-
-      let lastTickTime = null;
-      let timerInterval = null;
-      let recognition = null;
-      let shouldListen = false;
-      let lastCommandTime = 0;
-      let audioCtx = null;
-
-      const voiceToggleBtn = document.getElementById("voiceToggleBtn");
-      const statusBanner = document.getElementById("statusBanner");
-      const stopClockBtn = document.getElementById("stopClockBtn");
-      const playClockBtn = document.getElementById("playClockBtn");
-      const whiteCard = document.getElementById("whiteCard");
-      const blackCard = document.getElementById("blackCard");
-      const whiteTimeDisplay = document.getElementById("whiteTimeDisplay");
-      const blackTimeDisplay = document.getElementById("blackTimeDisplay");
-      const whiteStatusText = document.getElementById("whiteStatusText");
-      const blackStatusText = document.getElementById("blackStatusText");
-      const oneBtn = document.getElementById("oneBtn");
-      const twoBtn = document.getElementById("twoBtn");
-      const checkTimeBtn = document.getElementById("checkTimeBtn");
-      const resetClockBtn = document.getElementById("resetClockBtn");
-      const currentControlLabel = document.getElementById("currentControlLabel");
-      const minutesInput = document.getElementById("minutesInput");
-      const incrementInput = document.getElementById("incrementInput");
-      const applySettingsBtn = document.getElementById("applySettingsBtn");
-
-      function playTone(freq, ms) {
-        try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          if (audioCtx.state === "suspended") audioCtx.resume();
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + ms / 1000);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start();
-          osc.stop(audioCtx.currentTime + ms / 1000);
-        } catch (e) {}
-      }
-
-      function speak(text) {
-        if (!("speechSynthesis" in window)) return;
-        try {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(text);
-          u.lang = "en-US";
-          u.rate = 1.1;
-          window.speechSynthesis.speak(u);
-        } catch (e) {}
-      }
-
-      function setStatus(msg, cls) {
-        statusBanner.textContent = msg;
-        statusBanner.className = "status-banner " + (cls || "");
-      }
-
-      function formatClock(ms) {
-        const s = Math.max(0, Math.ceil(ms / 1000));
-        const m = Math.floor(s / 60);
-        const sec = s % 60;
-        return String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
-      }
-
-      function spokenTime(ms) {
-        const s = Math.max(0, Math.ceil(ms / 1000));
-        const m = Math.floor(s / 60);
-        const sec = s % 60;
-        return m + " minutes " + sec + " seconds";
-      }
-
-      function updateUI() {
-        whiteTimeDisplay.textContent = formatClock(whiteMs);
-        blackTimeDisplay.textContent = formatClock(blackMs);
-
-        whiteCard.className = "clock-card" + (
-          gameOver && whiteMs <= 0 ? " flagged" :
-          (isRunning && activeTurn === "white" ? " active-white" : "")
-        );
-        blackCard.className = "clock-card" + (
-          gameOver && blackMs <= 0 ? " flagged" :
-          (isRunning && activeTurn === "black" ? " active-black" : "")
-        );
-
-        if (isStoppedLock) {
-          whiteStatusText.textContent = "STOPPED (Say Play to resume)";
-          blackStatusText.textContent = "STOPPED (Say Play to resume)";
-        } else {
-          whiteStatusText.textContent = isRunning && activeTurn === "white" ? "WHITE RUNNING" : 'Say "One" to start White';
-          blackStatusText.textContent = isRunning && activeTurn === "black" ? "BLACK RUNNING" : 'Say "Two" to start Black';
-        }
-
-        whiteCard.setAttribute("aria-label", "White Clock " + spokenTime(whiteMs));
-        blackCard.setAttribute("aria-label", "Black Clock " + spokenTime(blackMs));
-      }
-
-      function startTimerLoop() {
-        if (timerInterval) clearInterval(timerInterval);
-        lastTickTime = performance.now();
-        timerInterval = setInterval(function () {
-          if (!isRunning || isStoppedLock || gameOver || !activeTurn) return;
-          const now = performance.now();
-          const delta = now - lastTickTime;
-          lastTickTime = now;
-
-          if (activeTurn === "white") {
-            whiteMs -= delta;
-            if (whiteMs <= 0) {
-              whiteMs = 0;
-              isRunning = false;
-              gameOver = true;
-              playTone(300, 500);
-              speak("Time out. Black wins.");
-              setStatus("Flag fall! Black wins on time.", "error");
-            }
-          } else if (activeTurn === "black") {
-            blackMs -= delta;
-            if (blackMs <= 0) {
-              blackMs = 0;
-              isRunning = false;
-              gameOver = true;
-              playTone(300, 500);
-              speak("Time out. White wins.");
-              setStatus("Flag fall! White wins on time.", "error");
-            }
-          }
-          updateUI();
-        }, 100);
-      }
-
-      // "One" -> Starts White's clock (and adds increment to Black if Black was running)
-      function startWhiteClock() {
-        if (gameOver) return;
-        if (isStoppedLock) {
-          setStatus('Clocks are stopped. Say "Play" first.', "paused");
-          speak("Clocks are stopped. Say Play first.");
-          return;
-        }
-        if (activeTurn === "white" && isRunning) return;
-
-        if (activeTurn === "black" && isRunning && incrementSeconds > 0) {
-          blackMs += incrementSeconds * 1000;
-        }
-        activeTurn = "white";
-        isRunning = true;
-        lastCommandTime = Date.now();
-        startTimerLoop();
-        updateUI();
-        playTone(880, 120);
-        speak("White");
-        setStatus("White clock running.", "listening");
-      }
-
-      // "Two" -> Starts Black's clock (and adds increment to White if White was running)
-      function startBlackClock() {
-        if (gameOver) return;
-        if (isStoppedLock) {
-          setStatus('Clocks are stopped. Say "Play" first.', "paused");
-          speak("Clocks are stopped. Say Play first.");
-          return;
-        }
-        if (activeTurn === "black" && isRunning) return;
-
-        if (activeTurn === "white" && isRunning && incrementSeconds > 0) {
-          whiteMs += incrementSeconds * 1000;
-        }
-        activeTurn = "black";
-        isRunning = true;
-        lastCommandTime = Date.now();
-        startTimerLoop();
-        updateUI();
-        playTone(660, 120);
-        speak("Black");
-        setStatus("Black clock running.", "listening");
-      }
-
-      // "Stop" -> Arbiter pause: freezes both clocks and locks One/Two until "Play"
-      function stopBothClocks() {
-        if (gameOver) return;
-        isRunning = false;
-        isStoppedLock = true;
-        lastCommandTime = Date.now();
-        updateUI();
-        playTone(440, 200);
-        speak("Clock stopped.");
-        setStatus('STOPPED. Both clocks paused. Say "Play" to resume.', "paused");
-      }
-
-      // "Play" -> Unlocks clocks and resumes active clock (or readies One/Two)
-      function playResumeClocks() {
-        if (gameOver) return;
-        isStoppedLock = false;
-        lastCommandTime = Date.now();
-        if (activeTurn === "white" || activeTurn === "black") {
-          isRunning = true;
-          startTimerLoop();
-          updateUI();
-          playTone(780, 140);
-          speak("Play. " + activeTurn + " running.");
-          setStatus("Play. " + activeTurn.toUpperCase() + " clock resumed.", "listening");
-        } else {
-          updateUI();
-          playTone(780, 140);
-          speak('Play. Say One for White or Two for Black.');
-          setStatus('Play active. Say "One" for White or "Two" for Black.', "listening");
-        }
-      }
-
-      function applyTimeSettings(mins, inc) {
-        baseMinutes = Math.max(1, Math.min(180, mins));
-        incrementSeconds = Math.max(0, Math.min(120, inc));
-        minutesInput.value = baseMinutes;
-        incrementInput.value = incrementSeconds;
-
-        isRunning = false;
-        isStoppedLock = false;
-        gameOver = false;
-        activeTurn = null;
-        whiteMs = baseMinutes * 60000;
-        blackMs = baseMinutes * 60000;
-
-        const label = "Time Control: " + baseMinutes + " Minutes, " + incrementSeconds + " Seconds Increment";
-        currentControlLabel.textContent = label;
-        const msg = "Set to " + baseMinutes + " minutes and " + incrementSeconds + " seconds increment.";
-        setStatus(msg, shouldListen ? "listening" : "");
-        speak(msg);
-        updateUI();
-      }
-
-      function announceRemainingTime() {
-        const msg = "White has " + spokenTime(whiteMs) + ". Black has " + spokenTime(blackMs) + ".";
-        setStatus(msg, shouldListen ? "listening" : "");
-        speak(msg);
-      }
-
-      function processVoiceTranscript(raw) {
-        const txt = raw.toLowerCase().trim();
-        if (!txt) return;
-        if (Date.now() - lastCommandTime < 650) return;
-
-        // 1. Set time command: e.g. "set 10 minutes 5 seconds" or "set 5 minutes"
-        if (txt.includes("set") && txt.includes("minute")) {
-          const minMatch = txt.match(/(\d+)\s*minute/);
-          const secMatch = txt.match(/(\d+)\s*second/);
-          if (minMatch) {
-            lastCommandTime = Date.now();
-            const m = parseInt(minMatch[1], 10);
-            const s = secMatch ? parseInt(secMatch[1], 10) : 0;
-            applyTimeSettings(m, s);
-            return;
-          }
-        }
-
-        // 2. Stop command (Arbiter pause)
-        if (/\b(stop|pause|halt)\b/.test(txt)) {
-          stopBothClocks();
-          return;
-        }
-
-        // 3. Play command (Resume)
-        if (/\b(play|resume|continue)\b/.test(txt)) {
-          playResumeClocks();
-          return;
-        }
-
-        // 4. Time check command
-        if (/\b(time|clock|status)\b/.test(txt)) {
-          lastCommandTime = Date.now();
-          announceRemainingTime();
-          return;
-        }
-
-        // 5. "One" -> Start White
-        if (/\b(one|1|won)\b/.test(txt)) {
-          startWhiteClock();
-          return;
-        }
-
-        // 6. "Two" -> Start Black
-        if (/\b(two|2|to|too)\b/.test(txt)) {
-          startBlackClock();
-          return;
-        }
-      }
-
-      function toggleVoiceControl() {
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) {
-          setStatus("Voice recognition not supported in this browser. Use buttons below.", "error");
-          speak("Voice recognition not supported in this browser.");
-          return;
-        }
-
-        if (shouldListen) {
-          shouldListen = false;
-          if (recognition) {
-            try { recognition.stop(); } catch (e) {}
-          }
-          voiceToggleBtn.textContent = "Start Voice Control";
-          voiceToggleBtn.classList.remove("active");
-          setStatus("Voice control turned off.");
-          speak("Voice control off.");
-          return;
-        }
-
-        shouldListen = true;
-        voiceToggleBtn.textContent = "Stop Voice Control";
-        voiceToggleBtn.classList.add("active");
-        setStatus("Starting microphone...", "listening");
-
-        recognition = new SR();
-        recognition.lang = "en-US";
-        recognition.continuous = true;
-        recognition.interimResults = true;
-
-        recognition.onstart = function () {
-          setStatus('Listening: Say "One", "Two", "Stop", "Play", or "Set 10 minutes".', "listening");
-          speak("Voice control active.");
-        };
-
-        recognition.onresult = function (event) {
-          const latest = event.results[event.results.length - 1];
-          const transcript = latest[0].transcript;
-          processVoiceTranscript(transcript);
-        };
-
-        recognition.onerror = function (event) {
-          if (event.error === "not-allowed") {
-            shouldListen = false;
-            voiceToggleBtn.textContent = "Start Voice Control";
-            voiceToggleBtn.classList.remove("active");
-            setStatus("Microphone permission denied. Allow mic in Chrome site settings.", "error");
-            speak("Microphone permission denied.");
-          }
-        };
-
-        recognition.onend = function () {
-          if (shouldListen) {
-            setTimeout(function () {
-              try { recognition.start(); } catch (e) {}
-            }, 250);
-          }
-        };
-
-        try {
-          recognition.start();
-        } catch (err) {
-          setStatus("Could not start mic: " + err.message, "error");
-        }
-      }
-
-      // Button & Card Event Listeners
-      voiceToggleBtn.addEventListener("click", toggleVoiceControl);
-      stopClockBtn.addEventListener("click", stopBothClocks);
-      playClockBtn.addEventListener("click", playResumeClocks);
-
-      oneBtn.addEventListener("click", startWhiteC
+</body>
+</html>
