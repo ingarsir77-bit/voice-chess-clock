@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Voice & Touch Chess Clock v6</title>
+  <title>Voice & Touch Chess Clock v7</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -26,7 +26,6 @@
       .app-container { flex-direction: row; }
     }
 
-    /* 50% Player Touch Zones */
     .player-zone {
       flex: 1;
       display: flex;
@@ -39,7 +38,6 @@
       color: #f8fafc;
       cursor: pointer;
       text-align: center;
-      position: relative;
     }
     .player-zone.white-active {
       background: #f8fafc;
@@ -55,24 +53,10 @@
       background: #dc2626 !important;
       color: #ffffff !important;
     }
-    .p-title {
-      font-size: 1.3rem;
-      font-weight: 800;
-      letter-spacing: 1px;
-    }
-    .p-time {
-      font-size: 3.6rem;
-      font-weight: 900;
-      font-variant-numeric: tabular-nums;
-      margin: 6px 0;
-    }
-    .p-hint {
-      font-size: 0.95rem;
-      font-weight: 600;
-      opacity: 0.9;
-    }
+    .p-title { font-size: 1.3rem; font-weight: 800; letter-spacing: 1px; }
+    .p-time { font-size: 3.6rem; font-weight: 900; font-variant-numeric: tabular-nums; margin: 6px 0; }
+    .p-hint { font-size: 0.95rem; font-weight: 600; opacity: 0.9; }
 
-    /* Center Arbiter & Control Bar */
     .center-bar {
       background: #020617;
       border-top: 2px solid #475569;
@@ -122,7 +106,6 @@
     .btn-play { background: #166534; border-color: #22c55e; }
     .btn-voice.on { background: #dc2626; border-color: #fca5a5; }
 
-    /* Settings Modal */
     .modal {
       display: none;
       position: fixed;
@@ -157,6 +140,7 @@
     var lastTick = 0, loopId = null;
     var recog = null, listening = false;
     var lastActionTime = 0;
+    var isSpeaking = false;
 
     function say(text) {
       try {
@@ -164,10 +148,14 @@
           window.speechSynthesis.cancel();
           var u = new SpeechSynthesisUtterance(text);
           u.lang = "en-US";
-          u.rate = 1.25;
+          u.rate = 1.35;
+          isSpeaking = true;
+          u.onend = function () { setTimeout(function () { isSpeaking = false; }, 150); };
+          u.onerror = function () { isSpeaking = false; };
           window.speechSynthesis.speak(u);
+          setTimeout(function () { isSpeaking = false; }, 1200);
         }
-      } catch (e) {}
+      } catch (e) { isSpeaking = false; }
     }
 
     function setMsg(text) {
@@ -205,12 +193,12 @@
         wH.textContent = "STOPPED - Tap Play";
         bH.textContent = "STOPPED - Tap Play";
       } else {
-        wH.textContent = (running && turn === "w") ? "RUNNING - Tap here to stop White" : "Tap here or say One / White";
-        bH.textContent = (running && turn === "b") ? "RUNNING - Tap here to stop Black" : "Tap here or say Two / Black";
+        wH.textContent = (running && turn === "w") ? "RUNNING - Tap here to stop White" : "Tap here or say White / One";
+        bH.textContent = (running && turn === "b") ? "RUNNING - Tap here to stop Black" : "Tap here or say Black / Two";
       }
 
-      wZ.setAttribute("aria-label", "White Zone " + spoken(wMs) + (running && turn === "w" ? " Running. Tap to switch to Black." : ""));
-      bZ.setAttribute("aria-label", "Black Zone " + spoken(bMs) + (running && turn === "b" ? " Running. Tap to switch to White." : ""));
+      wZ.setAttribute("aria-label", "White Zone " + spoken(wMs) + (running && turn === "w" ? " Running." : ""));
+      bZ.setAttribute("aria-label", "Black Zone " + spoken(bMs) + (running && turn === "b" ? " Running." : ""));
     }
 
     function startLoop() {
@@ -231,17 +219,17 @@
       }, 150);
     }
 
-    // Start White (called by "One"/"White" OR when Black taps Black's zone)
     function activateWhite() {
       if (over) return;
-      if (Date.now() - lastActionTime < 250) return;
       if (stoppedLock) {
+        if (Date.now() - lastActionTime < 400) return;
         lastActionTime = Date.now();
         setMsg("Stopped! Tap or say Play.");
-        say("Stopped. Play first.");
+        say("Stopped");
         return;
       }
       if (turn === "w" && running) return;
+      if (Date.now() - lastActionTime < 220) return;
       lastActionTime = Date.now();
       if (turn === "b" && running && incSec > 0) bMs += incSec * 1000;
       turn = "w";
@@ -252,17 +240,17 @@
       say("White");
     }
 
-    // Start Black (called by "Two"/"Black" OR when White taps White's zone)
     function activateBlack() {
       if (over) return;
-      if (Date.now() - lastActionTime < 250) return;
       if (stoppedLock) {
+        if (Date.now() - lastActionTime < 400) return;
         lastActionTime = Date.now();
         setMsg("Stopped! Tap or say Play.");
-        say("Stopped. Play first.");
+        say("Stopped");
         return;
       }
       if (turn === "b" && running) return;
+      if (Date.now() - lastActionTime < 220) return;
       lastActionTime = Date.now();
       if (turn === "w" && running && incSec > 0) wMs += incSec * 1000;
       turn = "b";
@@ -273,9 +261,6 @@
       say("Black");
     }
 
-    // Physical clock behavior on touch:
-    // White taps White zone -> stops White, starts Black!
-    // If game hasn't started yet -> starts White.
     function onWhiteZoneTap(e) {
       if (e && e.type === "touchstart") e.preventDefault();
       if (!turn && !running) { activateWhite(); return; }
@@ -283,8 +268,6 @@
       if (stoppedLock) { activateBlack(); }
     }
 
-    // Black taps Black zone -> stops Black, starts White!
-    // If game hasn't started yet -> starts Black.
     function onBlackZoneTap(e) {
       if (e && e.type === "touchstart") e.preventDefault();
       if (!turn && !running) { activateBlack(); return; }
@@ -294,16 +277,18 @@
 
     function cmdStop() {
       if (over) return;
+      if (stoppedLock && Date.now() - lastActionTime < 400) return;
       lastActionTime = Date.now();
       running = false;
       stoppedLock = true;
       draw();
       setMsg("STOPPED (Arbiter Pause)");
-      say("Clock stopped");
+      say("Stopped");
     }
 
     function cmdPlay() {
       if (over) return;
+      if (!stoppedLock && running && Date.now() - lastActionTime < 400) return;
       lastActionTime = Date.now();
       stoppedLock = false;
       if (turn === "w" || turn === "b") {
@@ -311,15 +296,16 @@
         startLoop();
         draw();
         setMsg("Play: " + (turn === "w" ? "White" : "Black"));
-        say("Play. " + (turn === "w" ? "White" : "Black"));
+        say("Play");
       } else {
         draw();
-        setMsg("Play ready. Tap zone or say One / Two");
+        setMsg("Play ready");
         say("Play");
       }
     }
 
     function cmdTime() {
+      if (Date.now() - lastActionTime < 600) return;
       lastActionTime = Date.now();
       var msg = "White " + spoken(wMs) + ". Black " + spoken(bMs) + ".";
       setMsg(msg);
@@ -336,13 +322,13 @@
       draw();
       var msg = "Set " + baseMin + " min, " + incSec + " sec";
       setMsg(msg);
-      say("Set to " + baseMin + " minutes " + incSec + " seconds");
+      say("Set " + baseMin + " minutes " + incSec + " seconds");
     }
 
     function openSettings() {
       cmdStop();
       document.getElementById("settingsModal").className = "modal open";
-      say("Time settings");
+      say("Settings");
     }
 
     function saveSettings() {
@@ -354,6 +340,28 @@
 
     function closeSettings() {
       document.getElementById("settingsModal").className = "modal";
+    }
+
+    // Finds the LATEST spoken command word in a continuous transcript
+    function findLatestCommand(transcript) {
+      var words = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/);
+      var whiteWords = { "white": 1, "one": 1, "1": 1, "won": 1, "wide": 1, "right": 1 };
+      var blackWords = { "black": 1, "back": 1, "block": 1, "blake": 1, "blank": 1, "bleak": 1, "two": 1, "2": 1, "to": 1, "too": 1, "tu": 1, "do": 1, "next": 1 };
+      var stopWords  = { "stop": 1, "pause": 1, "halt": 1 };
+      var playWords  = { "play": 1, "resume": 1, "start": 1 };
+      var timeWords  = { "time": 1, "clock": 1 };
+
+      // Scan from the END of the spoken phrase backwards so the newest word wins!
+      for (var i = words.length - 1; i >= 0; i--) {
+        var w = words[i];
+        if (!w) continue;
+        if (stopWords[w]) return "stop";
+        if (playWords[w]) return "play";
+        if (timeWords[w]) return "time";
+        if (blackWords[w]) return "black";
+        if (whiteWords[w]) return "white";
+      }
+      return null;
     }
 
     function toggleVoice() {
@@ -377,36 +385,51 @@
       setMsg("Mic starting...");
 
       recog = new SR();
-      recog.lang = "en-US";
+      recog.lang = "en-IN";
       recog.continuous = true;
       recog.interimResults = true;
+      recog.maxAlternatives = 3;
 
       recog.onstart = function () {
-        setMsg("Listening (One/White, Two/Black, Stop, Play)");
+        setMsg("Listening (White/One, Black/Two, Stop, Play)");
       };
 
       recog.onresult = function (ev) {
         var res = ev.results[ev.results.length - 1];
-        var t = res[0].transcript.toLowerCase().trim();
-        if (!t) return;
+        // Combine all alternatives from latest result for instant detection
+        var combined = "";
+        for (var a = 0; a < res.length; a++) {
+          combined += " " + res[a].transcript;
+        }
+        var lower = combined.toLowerCase();
 
-        if (t.indexOf("set") !== -1 && t.indexOf("minute") !== -1) {
-          var mm = t.match(/(\d+)\s*minute/), ss = t.match(/(\d+)\s*second/);
+        // Check time setting command first
+        if (lower.indexOf("set") !== -1 && lower.indexOf("minute") !== -1) {
+          var mm = lower.match(/(\d+)\s*minute/), ss = lower.match(/(\d+)\s*second/);
           if (mm) {
             lastActionTime = Date.now();
             applyTime(parseInt(mm[1], 10), ss ? parseInt(ss[1], 10) : 0);
             return;
           }
         }
-        if (/\b(stop|pause|halt)\b/.test(t)) { cmdStop(); return; }
-        if (/\b(play|resume|start)\b/.test(t)) { cmdPlay(); return; }
-        if (/\b(time|clock)\b/.test(t)) { cmdTime(); return; }
 
-        // Expanded phonetics for "One" (White)
-        if (/\b(one|1|won|white)\b/.test(t)) { activateWhite(); return; }
+        // Check latest spoken word from the primary transcript
+        var primaryText = res[0].transcript;
+        var cmd = findLatestCommand(primaryText);
 
-        // Expanded phonetics for "Two" (Black) - fixes "to/too/2/tu/do" misses
-        if (/\b(two|2|to|too|tu|do|black|next)\b/.test(t)) { activateBlack(); return; }
+        // If primary didn't match, check alternatives
+        if (!cmd && res.length > 1) {
+          for (var k = 1; k < res.length; k++) {
+            cmd = findLatestCommand(res[k].transcript);
+            if (cmd) break;
+          }
+        }
+
+        if (cmd === "stop") { cmdStop(); return; }
+        if (cmd === "play") { cmdPlay(); return; }
+        if (cmd === "time") { cmdTime(); return; }
+        if (cmd === "black") { activateBlack(); return; }
+        if (cmd === "white") { activateWhite(); return; }
       };
 
       recog.onerror = function (ev) {
@@ -422,7 +445,7 @@
         if (listening) {
           setTimeout(function () {
             try { recog.start(); } catch (e) {}
-          }, 120);
+          }, 80);
         }
       };
 
@@ -437,12 +460,12 @@
          ontouchstart="onWhiteZoneTap(event)" onclick="onWhiteZoneTap(event)">
       <div class="p-title">WHITE</div>
       <div id="wTime" class="p-time">10:00</div>
-      <div id="wHint" class="p-hint">Tap here or say One / White</div>
+      <div id="wHint" class="p-hint">Tap here or say White / One</div>
     </div>
 
     <!-- CENTER ARBITER & CONTROLS -->
     <div class="center-bar">
-      <div id="statusText" class="status-line" role="status" aria-live="polite">v6 Ready</div>
+      <div id="statusText" class="status-line" role="status" aria-live="polite">v7 Ready</div>
       <div class="btn-row">
         <button class="mid-btn btn-stop" type="button" onclick="cmdStop()">STOP</button>
         <button class="mid-btn btn-play" type="button" onclick="cmdPlay()">PLAY</button>
@@ -460,7 +483,7 @@
          ontouchstart="onBlackZoneTap(event)" onclick="onBlackZoneTap(event)">
       <div class="p-title">BLACK</div>
       <div id="bTime" class="p-time">10:00</div>
-      <div id="bHint" class="p-hint">Tap here or say Two / Black</div>
+      <div id="bHint" class="p-hint">Tap here or say Black / Two</div>
     </div>
   </div>
 
@@ -479,4 +502,4 @@
     </div>
   </div>
 </body>
-</html>
+      </html>
