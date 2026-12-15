@@ -1,646 +1,176 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Voice & Touch Chess Clock v9</title>
-  <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      overflow: hidden;
-    }
-    .app-container {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
-    }
-    @media (orientation: landscape) {
-      .app-container { flex-direction: row; }
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Voice Chess Clock v9.1</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;padding:0;width:100%;height:100%;font-family:sans-serif;background:#0f172a;color:#f8fafc;overflow:hidden}
+.wrap{display:flex;flex-direction:column;width:100%;height:100%}
+@media(orientation:landscape){.wrap{flex-direction:row}}
+.zone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;border:4px solid #334155;background:#1e293b;text-align:center}
+.w-on{background:#f8fafc;color:#0f172a;border-color:#22c55e}
+.b-on{background:#0284c7;color:#fff;border-color:#38bdf8}
+.flag-hit{background:#991b1b!important;color:#fff!important;border-color:#ef4444!important}
+.flag-tag{display:none;background:#ef4444;color:#fff;border:2px solid #fff;border-radius:8px;padding:4px 12px;font-weight:900;margin-bottom:4px}
+.flag-hit .flag-tag{display:inline-block}
+.rot{display:inline-block;transform:rotate(90deg)}
+.t-big{font-size:3.4rem;font-weight:900;margin:4px 0}
+.bar{background:#020617;padding:6px;display:flex;flex-direction:column;gap:5px;border-top:2px solid #475569;border-bottom:2px solid #475569}
+@media(orientation:landscape){.bar{width:185px;border:none;border-left:2px solid #475569;border-right:2px solid #475569;justify-content:center}}
+.st{font-size:.85rem;font-weight:700;text-align:center;color:#38bdf8}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+@media(orientation:landscape){.grid{grid-template-columns:1fr}}
+.btn{padding:11px 4px;font-size:.9rem;font-weight:800;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff}
+.stop{background:#991b1b;border-color:#ef4444}
+.play{background:#166534;border-color:#22c55e}
+.von{background:#dc2626}
+.mod{display:none;position:fixed;inset:0;background:#020617;z-index:50;padding:14px;flex-direction:column;justify-content:center;gap:10px}
+.mod.open{display:flex}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pbtn{padding:13px;font-size:1rem;font-weight:800;border-radius:8px;border:2px solid #38bdf8;background:#1e293b;color:#fff}
+.srow{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;align-items:center;text-align:center}
+</style>
+</head>
+<body onload="draw()">
+<div class="wrap">
+  <div id="wZ" class="zone" role="button" tabindex="0" ontouchstart="tapW(event)" onclick="tapW(event)">
+    <div class="flag-tag"><span class="rot">🚩</span> FLAG FALLEN</div>
+    <div><b>WHITE</b></div>
+    <div id="wT" class="t-big">10:00</div>
+    <div id="wH">Tap or say White / One</div>
+  </div>
+  <div class="bar">
+    <div id="st" class="st" role="status" aria-live="polite">v9.1 Ready</div>
+    <div class="grid">
+      <button class="btn stop" onclick="doStop()">STOP</button>
+      <button class="btn play" onclick="doPlay()">PLAY</button>
+      <button id="vB" class="btn" onclick="togVoice()">VOICE OFF</button>
+      <button class="btn" onclick="doTime()">TIME</button>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <button class="btn" onclick="openSet()">SET TIME</button>
+      <button class="btn" onclick="setClock(bMin,iSec)">RESET</button>
+    </div>
+  </div>
+  <div id="bZ" class="zone" role="button" tabindex="0" ontouchstart="tapB(event)" onclick="tapB(event)">
+    <div class="flag-tag"><span class="rot">🚩</span> FLAG FALLEN</div>
+    <div><b>BLACK</b></div>
+    <div id="bT" class="t-big">10:00</div>
+    <div id="bH">Tap or say Black / Two</div>
+  </div>
+</div>
 
-    .player-zone {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-      border: 4px solid #334155;
-      background: #1e293b;
-      color: #f8fafc;
-      cursor: pointer;
-      text-align: center;
-      position: relative;
+<div id="mod" class="mod" role="dialog" aria-label="Time Settings">
+  <h3 style="margin:0;color:#38bdf8;text-align:center">Select Time</h3>
+  <div class="pgrid">
+    <button class="pbtn" onclick="setClock(1,0)">1 Min</button>
+    <button class="pbtn" onclick="setClock(3,0)">3 Min</button>
+    <button class="pbtn" onclick="setClock(5,0)">5 Min</button>
+    <button class="pbtn" onclick="setClock(10,0)">10 Min</button>
+    <button class="pbtn" onclick="setClock(10,5)">10 + 5s</button>
+    <button class="pbtn" onclick="setClock(15,0)">15 Min</button>
+    <button class="pbtn" onclick="setClock(15,10)">15 + 10s</button>
+    <button class="pbtn" onclick="setClock(20,0)">20 Min</button>
+  </div>
+  <div class="srow">
+    <button class="btn" onclick="adjM(-1)">-1 Min</button>
+    <b id="mLbl">10 Min</b>
+    <button class="btn" onclick="adjM(1)">+1 Min</button>
+  </div>
+  <div class="srow">
+    <button class="btn" onclick="adjS(-1)">-1 Sec</button>
+    <b id="sLbl">0 Sec</b>
+    <button class="btn" onclick="adjS(1)">+1 Sec</button>
+  </div>
+  <div class="pgrid">
+    <button class="btn play" onclick="setClock(tM,tS)">SAVE</button>
+    <button class="btn" onclick="document.getElementById('mod').className='mod'">CANCEL</button>
+  </div>
+</div>
+
+<script>
+var bMin=10,iSec=0,wMs=600000,bMs=600000,tM=10,tS=0,turn=null,run=false,lock=false,over=false,flag=null,last=0,tid=null,rec=null,lis=false,act=0,ac=null,wW=-1,wB=-1;
+function beep(f,o,d,tp){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();var t=ac.currentTime+o,x=ac.createOscillator(),g=ac.createGain();x.type=tp||"sine";x.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+d);x.connect(g);g.connect(ac.destination);x.start(t);x.stop(t+d)}catch(e){}}
+function alarmW(){beep(950,0,.28,"triangle");beep(1300,.3,.28,"triangle");beep(1600,.6,.5,"triangle");beep(1300,1.2,.28,"triangle");beep(1600,1.5,.6,"triangle");try{navigator.vibrate([200,100,200,100,400])}catch(e){}}
+function alarmB(){beep(320,0,.45,"sawtooth");beep(210,.5,.55,"sawtooth");beep(320,1.15,.45,"sawtooth");beep(190,1.65,.65,"sawtooth");try{navigator.vibrate([500,150,600])}catch(e){}}
+function say(t){try{window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=1.25;window.speechSynthesis.speak(u)}catch(e){}}
+function msg(t){document.getElementById("st").textContent=t}
+function fmt(m){var s=Math.max(0,Math.ceil(m/1000)),a=Math.floor(s/60),b=s%60;return(a<10?"0":"")+a+":"+(b<10?"0":"")+b}
+function spk(m){var s=Math.max(0,Math.ceil(m/1000));return Math.floor(s/60)+" min "+(s%60)+" sec"}
+function draw(){
+  document.getElementById("wT").textContent=fmt(wMs);
+  document.getElementById("bT").textContent=fmt(bMs);
+  var wz=document.getElementById("wZ"),bz=document.getElementById("bZ");
+  wz.className="zone"+(flag==="w"?" flag-hit":(run&&turn==="w"?" w-on":""));
+  bz.className="zone"+(flag==="b"?" flag-hit":(run&&turn==="b"?" b-on":""));
+  document.getElementById("wH").textContent=flag==="w"?"FLAG FALLEN - BLACK WINS":(lock?"STOPPED":(run&&turn==="w"?"RUNNING - Tap to stop":"Tap or say White / One"));
+  document.getElementById("bH").textContent=flag==="b"?"FLAG FALLEN - WHITE WINS":(lock?"STOPPED":(run&&turn==="b"?"RUNNING - Tap to stop":"Tap or say Black / Two"));
+  wz.setAttribute("aria-label","White "+spk(wMs)+(flag==="w"?" Flag Fallen":""));
+  bz.setAttribute("aria-label","Black "+spk(bMs)+(flag==="b"?" Flag Fallen":""));
+}
+function loop(){
+  if(tid)clearInterval(tid);last=Date.now();
+  tid=setInterval(function(){
+    if(!run||lock||over||!turn)return;
+    var n=Date.now(),d=n-last;last=n;
+    if(turn==="w"){
+      wMs-=d;var sw=Math.ceil(wMs/1000);
+      if(sw>0&&sw<=10&&sw!==wW){wW=sw;beep(880,0,.06)}
+      if(wMs<=0){wMs=0;run=false;over=true;flag="w";draw();msg("WHITE FLAG FALLEN!");alarmW();setTimeout(function(){say("White flag fallen. Black wins.")},2200)}
+    }else{
+      bMs-=d;var sb=Math.ceil(bMs/1000);
+      if(sb>0&&sb<=10&&sb!==wB){wB=sb;beep(440,0,.06)}
+      if(bMs<=0){bMs=0;run=false;over=true;flag="b";draw();msg("BLACK FLAG FALLEN!");alarmB();setTimeout(function(){say("Black flag fallen. White wins.")},2400)}
     }
-    .player-zone.white-active {
-      background: #f8fafc;
-      color: #0f172a;
-      border-color: #22c55e;
+    draw();
+  },120);
+}
+function goW(){
+  beep(1,0,.01);if(over)return;
+  if(lock){if(Date.now()-act<400)return;act=Date.now();msg("Stopped! Say Play");say("Stopped");return}
+  if((turn==="w"&&run)||Date.now()-act<220)return;act=Date.now();
+  if(turn==="b"&&run&&iSec>0)bMs+=iSec*1000;
+  turn="w";run=true;loop();draw();msg("White running");say("White");
+}
+function goB(){
+  beep(1,0,.01);if(over)return;
+  if(lock){if(Date.now()-act<400)return;act=Date.now();msg("Stopped! Say Play");say("Stopped");return}
+  if((turn==="b"&&run)||Date.now()-act<220)return;act=Date.now();
+  if(turn==="w"&&run&&iSec>0)wMs+=iSec*1000;
+  turn="b";run=true;loop();draw();msg("Black running");say("Black");
+}
+function tapW(e){if(e&&e.type==="touchstart")e.preventDefault();if(!turn&&!run)goW();else if(turn==="w"&&run)goB();else if(lock)goB()}
+function tapB(e){if(e&&e.type==="touchstart")e.preventDefault();if(!turn&&!run)goB();else if(turn==="b"&&run)goW();else if(lock)goW()}
+function doStop(){if(over)return;act=Date.now();run=false;lock=true;draw();msg("STOPPED");say("Stopped")}
+function doPlay(){if(over)return;act=Date.now();lock=false;if(turn){run=true;loop();msg("Play: "+(turn==="w"?"White":"Black"))}else msg("Play ready");draw();say("Play")}
+function doTime(){act=Date.now();var m="White "+spk(wMs)+". Black "+spk(bMs);msg(m);say(m)}
+function setClock(m,s){bMin=Math.max(1,m||10);iSec=Math.max(0,s||0);tM=bMin;tS=iSec;run=false;lock=false;over=false;turn=null;flag=null;wW=-1;wB=-1;wMs=bMin*60000;bMs=bMin*60000;document.getElementById("mod").className="mod";draw();msg("Set "+bMin+"m "+iSec+"s");say("Set "+bMin+" minutes "+iSec+" seconds")}
+function openSet(){doStop();tM=bMin;tS=iSec;document.getElementById("mLbl").textContent=tM+" Min";document.getElementById("sLbl").textContent=tS+" Sec";document.getElementById("mod").className="mod open";say("Set time")}
+function adjM(d){tM=Math.max(1,Math.min(180,tM+d));document.getElementById("mLbl").textContent=tM+" Min";say(tM+" min")}
+function adjS(d){tS=Math.max(0,Math.min(120,tS+d));document.getElementById("sLbl").textContent=tS+" Sec";say(tS+" sec")}
+function togVoice(){
+  var b=document.getElementById("vB"),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){msg("Voice unsupported");return}
+  if(lis){lis=false;try{rec.stop()}catch(e){}b.textContent="VOICE OFF";b.className="btn";msg("Voice OFF");say("Voice off");return}
+  lis=true;b.textContent="VOICE ON";b.className="btn von";msg("Listening...");
+  rec=new SR();rec.lang="en-IN";rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=3;
+  rec.onresult=function(ev){
+    var r=ev.results[ev.results.length-1],t=r[0].transcript.toLowerCase();
+    var w=t.replace(/[^a-z0-9\s]/g," ").split(/\s+/);
+    for(var i=w.length-1;i>=0;i--){
+      var x=w[i];
+      if(x==="stop"||x==="pause"){doStop();return}
+      if(x==="play"||x==="resume"){doPlay();return}
+      if(x==="time"){doTime();return}
+      if(x==="black"||x==="back"||x==="block"||x==="blank"||x==="two"||x==="2"||x==="to"||x==="too"){goB();return}
+      if(x==="white"||x==="one"||x==="1"||x==="won"){goW();return}
     }
-    .player-zone.black-active {
-      background: #0284c7;
-      color: #ffffff;
-      border-color: #38bdf8;
-    }
-    .player-zone.flagged {
-      background: #991b1b !important;
-      color: #ffffff !important;
-      border-color: #ef4444 !important;
-    }
-
-    /* Physical-style Fallen Red Flag */
-    .flag-box {
-      display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      background: #ef4444;
-      color: #ffffff;
-      border: 2px solid #ffffff;
-      border-radius: 8px;
-      padding: 6px 14px;
-      font-size: 1.05rem;
-      font-weight: 900;
-      margin-bottom: 6px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    }
-    .player-zone.flagged .flag-box {
-      display: inline-flex;
-    }
-    .fallen-flag-icon {
-      display: inline-block;
-      font-size: 1.4rem;
-      transform: rotate(90deg);
-    }
-
-    .p-title { font-size: 1.3rem; font-weight: 800; letter-spacing: 1px; }
-    .p-time { font-size: 3.6rem; font-weight: 900; font-variant-numeric: tabular-nums; margin: 6px 0; }
-    .p-hint { font-size: 0.95rem; font-weight: 600; opacity: 0.9; }
-
-    .center-bar {
-      background: #020617;
-      border-top: 2px solid #475569;
-      border-bottom: 2px solid #475569;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      z-index: 10;
-    }
-    @media (orientation: landscape) {
-      .center-bar {
-        width: 195px;
-        border-top: none;
-        border-bottom: none;
-        border-left: 2px solid #475569;
-        border-right: 2px solid #475569;
-        justify-content: center;
-      }
-    }
-    .status-line {
-      font-size: 0.85rem;
-      font-weight: 700;
-      text-align: center;
-      color: #38bdf8;
-      padding: 2px 4px;
-    }
-    .btn-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-    }
-    @media (orientation: landscape) {
-      .btn-row { grid-template-columns: 1fr; }
-    }
-    .mid-btn {
-      padding: 12px 6px;
-      font-size: 0.95rem;
-      font-weight: 800;
-      border-radius: 8px;
-      border: 1px solid #475569;
-      background: #1e293b;
-      color: #f8fafc;
-      cursor: pointer;
-    }
-    .btn-stop { background: #991b1b; border-color: #ef4444; }
-    .btn-play { background: #166534; border-color: #22c55e; }
-    .btn-voice.on { background: #dc2626; border-color: #fca5a5; }
-
-    /* Easy Touch Time Settings Popup */
-    .modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: #020617;
-      z-index: 50;
-      padding: 16px;
-      flex-direction: column;
-      justify-content: center;
-      gap: 12px;
-      overflow-y: auto;
-    }
-    .modal.open { display: flex; }
-    .modal h2 { margin: 0; color: #38bdf8; text-align: center; font-size: 1.3rem; }
-    .preset-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .preset-btn {
-      padding: 14px 8px;
-      font-size: 1rem;
-      font-weight: 800;
-      border-radius: 10px;
-      border: 2px solid #38bdf8;
-      background: #1e293b;
-      color: #f8fafc;
-      cursor: pointer;
-    }
-    .stepper-box {
-      background: #1e293b;
-      border: 1px solid #475569;
-      border-radius: 10px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .stepper-row {
-      display: grid;
-      grid-template-columns: 1fr 1.3fr 1fr;
-      align-items: center;
-      gap: 8px;
-      text-align: center;
-    }
-    .step-btn {
-      padding: 14px;
-      font-size: 1.2rem;
-      font-weight: 900;
-      border-radius: 8px;
-      border: 1px solid #64748b;
-      background: #0f172a;
-      color: #38bdf8;
-      cursor: pointer;
-    }
-    .step-val {
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: #f8fafc;
-    }
-    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
-  </style>
-
-  <script>
-    var baseMin = 10, incSec = 0, wMs = 600000, bMs = 600000;
-    var tempMin = 10, tempSec = 0;
-    var turn = null;
-    var running = false;
-    var stoppedLock = false;
-    var over = false;
-    var flaggedSide = null; // "w" | "b" | null
-    var lastTick = 0, loopId = null;
-    var recog = null, listening = false;
-    var lastActionTime = 0;
-    var audioCtx = null;
-    var lastWarnSecW = -1, lastWarnSecB = -1;
-
-    function unlockAudio() {
-      try {
-        if (!audioCtx) {
-          var AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) audioCtx = new AC();
-        }
-        if (audioCtx && audioCtx.state === "suspended") {
-          audioCtx.resume();
-        }
-      } catch (e) {}
-    }
-
-    function playBeep(freq, startOffset, duration, type, gainVal) {
-      try {
-        unlockAudio();
-        if (!audioCtx) return;
-        var now = audioCtx.currentTime + startOffset;
-        var osc = audioCtx.createOscillator();
-        var gain = audioCtx.createGain();
-        osc.type = type || "sine";
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(gainVal || 0.45, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + duration);
-      } catch (e) {}
-    }
-
-    // Distinct High-Pitch Triple Rising Alarm for WHITE Flag Fall
-    function playWhiteFlagAlarm() {
-      playBeep(950,  0.00, 0.28, "triangle", 0.6);
-      playBeep(1250, 0.30, 0.28, "triangle", 0.6);
-      playBeep(1550, 0.60, 0.45, "triangle", 0.65);
-      playBeep(950,  1.15, 0.28, "triangle", 0.6);
-      playBeep(1550, 1.45, 0.55, "triangle", 0.65);
-      try {
-        if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
-      } catch (e) {}
-    }
-
-    // Distinct Deep Low-Pitch Gong/Siren Alarm for BLACK Flag Fall
-    function playBlackFlagAlarm() {
-      playBeep(330, 0.00, 0.45, "sawtooth", 0.55);
-      playBeep(220, 0.48, 0.55, "sawtooth", 0.6);
-      playBeep(330, 1.15, 0.45, "sawtooth", 0.55);
-      playBeep(195, 1.63, 0.65, "sawtooth", 0.65);
-      try {
-        if (navigator.vibrate) navigator.vibrate([500, 150, 600]);
-      } catch (e) {}
-    }
-
-    function say(text) {
-      try {
-        if ("speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
-          var u = new SpeechSynthesisUtterance(text);
-          u.lang = "en-US";
-          u.rate = 1.25;
-          window.speechSynthesis.speak(u);
-        }
-      } catch (e) {}
-    }
-
-    function setMsg(text) {
-      var el = document.getElementById("statusText");
-      if (el) el.textContent = text;
-    }
-
-    function fmt(ms) {
-      var s = Math.max(0, Math.ceil(ms / 1000));
-      var m = Math.floor(s / 60), r = s % 60;
-      return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
-    }
-
-    function spoken(ms) {
-      var s = Math.max(0, Math.ceil(ms / 1000));
-      return Math.floor(s / 60) + " min " + (s % 60) + " sec";
-    }
-
-    function draw() {
-      var wT = document.getElementById("wTime");
-      var bT = document.getElementById("bTime");
-      var wZ = document.getElementById("whiteZone");
-      var bZ = document.getElementById("blackZone");
-      var wH = document.getElementById("wHint");
-      var bH = document.getElementById("bHint");
-      if (!wT) return;
-
-      wT.textContent = fmt(wMs);
-      bT.textContent = fmt(bMs);
-
-      wZ.className = "player-zone" + (flaggedSide === "w" ? " flagged" : (running && turn === "w" ? " white-active" : ""));
-      bZ.className = "player-zone" + (flaggedSide === "b" ? " flagged" : (running && turn === "b" ? " black-active" : ""));
-
-      if (flaggedSide === "w") {
-        wH.textContent = "FLAG FALLEN - BLACK WINS";
-        bH.textContent = "WINNER";
-      } else if (flaggedSide === "b") {
-        bH.textContent = "FLAG FALLEN - WHITE WINS";
-        wH.textContent = "WINNER";
-      } else if (stoppedLock) {
-        wH.textContent = "STOPPED - Tap Play";
-        bH.textContent = "STOPPED - Tap Play";
-      } else {
-        wH.textContent = (running && turn === "w") ? "RUNNING - Tap here to stop White" : "Tap here or say White / One";
-        bH.textContent = (running && turn === "b") ? "RUNNING - Tap here to stop Black" : "Tap here or say Black / Two";
-      }
-
-      wZ.setAttribute("aria-label", flaggedSide === "w" ? "White Flag Fallen. Time Out. Black Wins." : ("White Zone " + spoken(wMs) + (running && turn === "w" ? " Running." : "")));
-      bZ.setAttribute("aria-label", flaggedSide === "b" ? "Black Flag Fallen. Time Out. White Wins." : ("Black Zone " + spoken(bMs) + (running && turn === "b" ? " Running." : "")));
-    }
-
-    function startLoop() {
-      if (loopId) clearInterval(loopId);
-      lastTick = Date.now();
-      loopId = setInterval(function () {
-        if (!running || stoppedLock || over || !turn) return;
-        var now = Date.now(), d = now - lastTick;
-        lastTick = now;
-
-        if (turn === "w") {
-          wMs -= d;
-          var secLeftW = Math.ceil(wMs / 1000);
-          if (secLeftW > 0 && secLeftW <= 10 && secLeftW !== lastWarnSecW) {
-            lastWarnSecW = secLeftW;
-            playBeep(880, 0, 0.06, "sine", 0.25);
-          }
-          if (wMs <= 0) {
-            wMs = 0;
-            running = false;
-            over = true;
-            flaggedSide = "w";
-            draw();
-            setMsg("WHITE FLAG FALLEN! Black Wins.");
-            playWhiteFlagAlarm();
-            setTimeout(function () {
-              say("Flag fallen. White time out. Black wins.");
-            }, 2100);
-            return;
-          }
-        } else {
-          bMs -= d;
-          var secLeftB = Math.ceil(bMs / 1000);
-          if (secLeftB > 0 && secLeftB <= 10 && secLeftB !== lastWarnSecB) {
-            lastWarnSecB = secLeftB;
-            playBeep(440, 0, 0.06, "sine", 0.25);
-          }
-          if (bMs <= 0) {
-            bMs = 0;
-            running = false;
-            over = true;
-            flaggedSide = "b";
-            draw();
-            setMsg("BLACK FLAG FALLEN! White Wins.");
-            playBlackFlagAlarm();
-            setTimeout(function () {
-              say("Flag fallen. Black time out. White wins.");
-            }, 2350);
-            return;
-          }
-        }
-        draw();
-      }, 120);
-    }
-
-    function activateWhite() {
-      unlockAudio();
-      if (over) return;
-      if (stoppedLock) {
-        if (Date.now() - lastActionTime < 400) return;
-        lastActionTime = Date.now();
-        setMsg("Stopped! Tap or say Play.");
-        say("Stopped");
-        return;
-      }
-      if (turn === "w" && running) return;
-      if (Date.now() - lastActionTime < 220) return;
-      lastActionTime = Date.now();
-      if (turn === "b" && running && incSec > 0) bMs += incSec * 1000;
-      turn = "w";
-      running = true;
-      startLoop();
-      draw();
-      setMsg("White running");
-      say("White");
-    }
-
-    function activateBlack() {
-      unlockAudio();
-      if (over) return;
-      if (stoppedLock) {
-        if (Date.now() - lastActionTime < 400) return;
-        lastActionTime = Date.now();
-        setMsg("Stopped! Tap or say Play.");
-        say("Stopped");
-        return;
-      }
-      if (turn === "b" && running) return;
-      if (Date.now() - lastActionTime < 220) return;
-      lastActionTime = Date.now();
-      if (turn === "w" && running && incSec > 0) wMs += incSec * 1000;
-      turn = "b";
-      running = true;
-      startLoop();
-      draw();
-      setMsg("Black running");
-      say("Black");
-    }
-
-    function onWhiteZoneTap(e) {
-      unlockAudio();
-      if (e && e.type === "touchstart") e.preventDefault();
-      if (!turn && !running) { activateWhite(); return; }
-      if (turn === "w" && running) { activateBlack(); return; }
-      if (stoppedLock) { activateBlack(); }
-    }
-
-    function onBlackZoneTap(e) {
-      unlockAudio();
-      if (e && e.type === "touchstart") e.preventDefault();
-      if (!turn && !running) { activateBlack(); return; }
-      if (turn === "b" && running) { activateWhite(); return; }
-      if (stoppedLock) { activateWhite(); }
-    }
-
-    function cmdStop() {
-      unlockAudio();
-      if (over) return;
-      if (stoppedLock && Date.now() - lastActionTime < 400) return;
-      lastActionTime = Date.now();
-      running = false;
-      stoppedLock = true;
-      draw();
-      setMsg("STOPPED (Arbiter Pause)");
-      say("Stopped");
-    }
-
-    function cmdPlay() {
-      unlockAudio();
-      if (over) return;
-      if (!stoppedLock && running && Date.now() - lastActionTime < 400) return;
-      lastActionTime = Date.now();
-      stoppedLock = false;
-      if (turn === "w" || turn === "b") {
-        running = true;
-        startLoop();
-        draw();
-        setMsg("Play: " + (turn === "w" ? "White" : "Black"));
-        say("Play");
-      } else {
-        draw();
-        setMsg("Play ready");
-        say("Play");
-      }
-    }
-
-    function cmdTime() {
-      unlockAudio();
-      if (Date.now() - lastActionTime < 600) return;
-      lastActionTime = Date.now();
-      var msg = "White " + spoken(wMs) + ". Black " + spoken(bMs) + ".";
-      setMsg(msg);
-      say(msg);
-    }
-
-    function applyTime(m, s) {
-      unlockAudio();
-      baseMin = Math.max(1, m || 10);
-      incSec = Math.max(0, s || 0);
-      tempMin = baseMin;
-      tempSec = incSec;
-      running = false; stoppedLock = false; over = false; turn = null; flaggedSide = null;
-      lastWarnSecW = -1; lastWarnSecB = -1;
-      wMs = baseMin * 60000; bMs = baseMin * 60000;
-      document.getElementById("settingsModal").className = "modal";
-      draw();
-      var msg = "Set " + baseMin + " min, " + incSec + " sec";
-      setMsg(msg);
-      say("Set to " + baseMin + " minutes " + incSec + " seconds");
-    }
-
-    function updateStepperUI() {
-      document.getElementById("minValLabel").textContent = tempMin + " Min";
-      document.getElementById("secValLabel").textContent = tempSec + " Sec";
-    }
-
-    function changeMin(delta) {
-      tempMin = Math.max(1, Math.min(180, tempMin + delta));
-      updateStepperUI();
-      say(tempMin + " minutes");
-    }
-
-    function changeSec(delta) {
-      tempSec = Math.max(0, Math.min(120, tempSec + delta));
-      updateStepperUI();
-      say(tempSec + " seconds increment");
-    }
-
-    function openSettings() {
-      unlockAudio();
-      cmdStop();
-      tempMin = baseMin;
-      tempSec = incSec;
-      updateStepperUI();
-      document.getElementById("settingsModal").className = "modal open";
-      say("Set time. Choose a preset or adjust minutes and seconds.");
-    }
-
-    function saveSettings() {
-      applyTime(tempMin, tempSec);
-    }
-
-    function closeSettings() {
-      document.getElementById("settingsModal").className = "modal";
-      say("Cancelled");
-    }
-
-    function wordsToDigits(str) {
-      var map = {
-        "zero": "0", "one": "1", "two": "2", "three": "3", "four": "4",
-        "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9",
-        "ten": "10", "eleven": "11", "twelve": "12", "fifteen": "15",
-        "twenty": "20", "twenty five": "25", "thirty": "30", "forty five": "45", "sixty": "60"
-      };
-      var out = str.toLowerCase();
-      for (var k in map) {
-        out = out.replace(new RegExp("\\b" + k + "\\b", "g"), map[k]);
-      }
-      return out;
-    }
-
-    function findLatestCommand(transcript) {
-      var words = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/);
-      var whiteWords = { "white": 1, "one": 1, "1": 1, "won": 1, "wide": 1, "right": 1 };
-      var blackWords = { "black": 1, "back": 1, "block": 1, "blake": 1, "blank": 1, "bleak": 1, "two": 1, "2": 1, "to": 1, "too": 1, "tu": 1, "do": 1, "next": 1 };
-      var stopWords  = { "stop": 1, "pause": 1, "halt": 1 };
-      var playWords  = { "play": 1, "resume": 1, "start": 1 };
-      var timeWords  = { "time": 1, "clock": 1 };
-
-      for (var i = words.length - 1; i >= 0; i--) {
-        var w = words[i];
-        if (!w) continue;
-        if (stopWords[w]) return "stop";
-        if (playWords[w]) return "play";
-        if (timeWords[w]) return "time";
-        if (blackWords[w]) return "black";
-        if (whiteWords[w]) return "white";
-      }
-      return null;
-    }
-
-    function toggleVoice() {
-      unlockAudio();
-      var btn = document.getElementById("voiceBtn");
-      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { setMsg("Voice unsupported"); say("Voice not supported"); return; }
-
-      if (listening) {
-        listening = false;
-        try { recog.stop(); } catch (e) {}
-        btn.textContent = "VOICE OFF";
-        btn.className = "mid-btn btn-voice";
-        setMsg("Voice OFF (Touch active)");
-        say("Voice off");
-        return;
-      }
-
-      listening = true;
-      btn.textContent = "VOICE ON";
-      btn.className = "mid-btn btn-voice on";
-      setMsg("Mic starting...");
-
-      recog = new SR();
-      recog.lang = "en-IN";
-      recog.continuous = true;
-      recog.interimResults = true;
-      recog.maxAlternatives = 3;
-
-      recog.onstart = function () {
-        setMsg("Listening (White/One, Black/Two, Stop, Play, Set 15 min)");
-      };
-
-      recog.onresult = function (ev) {
-        var res = ev.results[ev.results.length - 1];
-        var combined = "";
-        for (var a = 0; a < res.length; a++) {
-          combined += " " + res[a].transcript;
-        }
-        var normalized = wordsToDigits(combined);
-
-        if (normalized.indexOf("minute") !== -1 || normalized.indexOf("min") !== -1) {
-          var mm = normalized.match(/(\d+)\s*(?:minute|min)/);
-          var ss = normalized.match(/(\d+)\s*(?:second|sec)/);
-          if (mm) {
-            if (Date.now() - lastActionTime < 800) return;
-            lastActionTime = Date.now();
-            applyTime(parseInt(mm[1], 10), ss ? parseInt(ss[1], 10) : 0);
-            return;
-          }
-        }
-
-        var primaryText = res[0].transcript;
-        var cmd = findLatestCommand(primaryText);
-        if (!cmd && res.length > 1) {
-          for (var k = 1; k < res.length; k++) {
-            cmd = findLatestCommand(res[k].transcript);
-            if (cmd) break;
-          }
-        }
-
-        if (cmd === "stop") { cmdStop(); return; }
-        if (cmd === "play") { cmdPlay(); return; }
-        if (cmd === "time") { cmdTime(); return; }
-        if (cmd === "black") { activateBlack(); return; }
-        if (cmd === "white") { activateWhite(); return; }
-      };
-
-      recog.onerror = function (ev) {
-        if (ev.error === "not-allowed") {
-          listening = false;
-          btn.textContent = "VOICE OFF";
-          btn.className = "mid-btn btn-voice";
-          setMsg("Mic blocked in Chrome");
-        }
-      };
-
-      recog.onend = function () {
-        if (listening) {
-          setTimeout(function () {
-     
+  };
+  rec.onend=function(){if(lis)setTimeout(function(){try{rec.start()}catch(e){}},80)};
+  try{rec.start()}catch(e){}
+}
+</script>
+</body>
+                                                             </html>
